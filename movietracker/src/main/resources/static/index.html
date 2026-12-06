@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Movie List · Movie Tracker</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <nav class="notion-navbar">
+        <div class="nav-left"></div>
+        <div class="nav-right">
+            <div class="user-badge">
+                <div class="user-avatar" id="userAvatar">?</div>
+                <span id="userName"></span>
+            </div>
+            <button type="button" id="btnLogout" class="notion-btn notion-btn-default" style="font-size: 12px; padding: 4px 10px;">Log out</button>
+        </div>
+    </nav>
+
+    <div class="page-cover"></div>
+
+    <div class="app-container">
+        <header class="page-header">
+            <div class="page-icon" title="Movie Tracker Icon">🎬</div>
+            <h1 class="page-title">MOVIE LIST</h1>
+            <p class="page-description">
+                Koleksi jurnal dan watchlist film pribadi Anda. Pantau status tontonan, beri rating, dan simpan review film favorit.
+            </p>
+        </header>
+
+        <div id="flashArea"></div>
+
+        <div class="db-controls-container">
+            <div class="view-tabs">
+                <a href="#" class="view-tab active" data-status="all">
+                    <span>🎬 All Movies</span>
+                    <span class="tab-count" id="countAll">0</span>
+                </a>
+                <a href="#" class="view-tab" data-status="watchlist">
+                    <span>📥 Watchlist</span>
+                    <span class="tab-count" id="countWatchlist">0</span>
+                </a>
+                <a href="#" class="view-tab" data-status="watching">
+                    <span>⏳ Watching</span>
+                    <span class="tab-count" id="countWatching">0</span>
+                </a>
+                <a href="#" class="view-tab" data-status="finished">
+                    <span>✅ Finished</span>
+                    <span class="tab-count" id="countFinished">0</span>
+                </a>
+            </div>
+
+            <div class="toolbar-actions">
+                <div class="toolbar-left">
+                    <div class="search-wrapper">
+                        <span class="search-icon">🔍</span>
+                        <input type="text" id="searchMovies" class="search-input" placeholder="Cari judul film...">
+                    </div>
+
+                    <select id="genreFilter" class="notion-select">
+                        <option value="">🎭 Semua Genre</option>
+                    </select>
+
+                    <select id="sortSelect" class="notion-select">
+                        <option value="default">↕️ Urutkan: Default (Terbaru)</option>
+                        <option value="rating-desc">⭐ Rating: Tertinggi &rarr; Terendah</option>
+                        <option value="rating-asc">⭐ Rating: Terendah &rarr; Tertinggi</option>
+                        <option value="year-desc">📅 Tahun: Terbaru &rarr; Terlama</option>
+                        <option value="year-asc">📅 Tahun: Terlama &rarr; Terbaru</option>
+                        <option value="date-desc">🏁 Selesai: Baru Ditonton</option>
+                        <option value="title-asc">🔤 Judul: A &rarr; Z</option>
+                    </select>
+                </div>
+
+                <div class="toolbar-right">
+                    <button type="button" id="btnNewMovie" class="notion-btn notion-btn-primary">
+                        <span>+ New Movie</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="gallery-grid" id="galleryGrid"></div>
+
+        <div class="empty-gallery" id="emptyGalleryState" style="display:none;">
+            <div class="empty-icon">🎬</div>
+            <h4 class="empty-title">Belum ada film yang cocok</h4>
+            <p class="empty-subtitle">Klik tombol "+ New Movie" di atas untuk menambahkan film baru ke dalam watchlist Anda.</p>
+        </div>
+    </div>
+
+    <!-- MODAL 1: DETAIL FILM -->
+    <div class="notion-modal-overlay" id="detailModalOverlay">
+        <div class="notion-modal" role="dialog" aria-modal="true">
+            <div class="modal-header-banner">
+                <img id="detailBannerImg" src="" alt="Banner Preview">
+                <div class="modal-top-actions">
+                    <button type="button" class="modal-action-btn" id="btnDetailEdit" title="Edit property film">
+                        <span>✏️ Edit</span>
+                    </button>
+                    <button type="button" class="modal-action-btn" id="btnDetailDelete" style="color: var(--notion-red);" title="Hapus dari watchlist">
+                        <span>🗑️ Hapus</span>
+                    </button>
+                    <button type="button" class="modal-action-btn btn-close btn-close-modal" title="Tutup">
+                        <span>✕</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="modal-content">
+                <div class="modal-page-icon">🎬</div>
+                <h2 class="modal-title" id="detailTitle">Judul Film</h2>
+
+                <div class="property-table">
+                    <div class="property-row">
+                        <div class="property-label">🏷️ Status</div>
+                        <div class="property-value" id="detailStatus">-</div>
+                    </div>
+                    <div class="property-row">
+                        <div class="property-label">🎭 Genre</div>
+                        <div class="property-value" id="detailGenres">-</div>
+                    </div>
+                    <div class="property-row">
+                        <div class="property-label">📅 Release Year</div>
+                        <div class="property-value" id="detailYear">-</div>
+                    </div>
+                    <div class="property-row">
+                        <div class="property-label">🔞 Age Rating</div>
+                        <div class="property-value" id="detailAge">-</div>
+                    </div>
+                    <div class="property-row">
+                        <div class="property-label">⭐ Rating</div>
+                        <div class="property-value" id="detailRating">-</div>
+                    </div>
+                    <div class="property-row">
+                        <div class="property-label">🏁 Date Completed</div>
+                        <div class="property-value" id="detailFinishedDate">-</div>
+                    </div>
+                </div>
+
+                <div class="notion-divider"></div>
+
+                <div class="modal-notes-section">
+                    <div class="notes-heading">
+                        <span>📝 Notes &amp; Review</span>
+                    </div>
+                    <div id="detailNotes"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 2: TAMBAH / EDIT FILM -->
+    <div class="notion-modal-overlay" id="formModalOverlay">
+        <div class="notion-modal" role="dialog" aria-modal="true">
+            <div style="padding: 16px 24px; border-bottom: 1px solid var(--notion-border); display: flex; align-items: center; justify-content: space-between;">
+                <div style="display: flex; align-items: center; gap: 8px;">
+                    <span style="font-size: 20px;">🎬</span>
+                    <h3 id="modalFormTitle" style="font-size: 16px; font-weight: 600; color: var(--notion-text);">Tambah Film Baru</h3>
+                </div>
+                <button type="button" class="modal-action-btn btn-close btn-close-modal" title="Tutup">✕</button>
+            </div>
+
+            <form id="movieForm" class="notion-form" style="padding: 24px; overflow-y: auto;">
+                <div id="formError"></div>
+                <input type="hidden" id="formWatchlistId" value="">
+
+                <div class="form-group">
+                    <label class="form-label" for="formTitle">Judul Film *</label>
+                    <input type="text" id="formTitle" class="form-input" placeholder="Contoh: Goodbye, Eri" required maxlength="255">
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label" for="formReleaseYear">Tahun Rilis *</label>
+                        <input type="number" id="formReleaseYear" class="form-input" min="1888" max="2100" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="formAgeRating">Age Rating *</label>
+                        <select id="formAgeRating" class="form-select" required>
+                            <option value="G">G (Semua Umur)</option>
+                            <option value="PG">PG (Bimbingan Orang Tua)</option>
+                            <option value="PG-13" selected>PG-13 (Remaja 13+)</option>
+                            <option value="R">R (Dewasa 17+)</option>
+                            <option value="NC-17">NC-17 (Hanya 18+)</option>
+                            <option value="13+">13+</option>
+                            <option value="17+">17+</option>
+                            <option value="21+">21+</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Genre (Pilih satu atau lebih)</label>
+                    <div class="genre-selector" id="genreSelector"></div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label" for="formStatus">Status Tontonan *</label>
+                        <select id="formStatus" class="form-select" required>
+                            <option value="watchlist">📥 Watchlist (Ingin Ditonton)</option>
+                            <option value="watching">⏳ Watching (Sedang Ditonton)</option>
+                            <option value="finished">✅ Finished (Selesai Ditonton)</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group" id="formFinishedDateGroup">
+                        <label class="form-label" for="formFinishedDate">Tanggal Selesai (Finished Date)</label>
+                        <input type="date" id="formFinishedDate" class="form-input">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Rating Bintang (1 - 5 ⭐)</label>
+                    <div style="display: flex; align-items: center; gap: 12px;">
+                        <div class="star-rating-select" id="formStarRating">
+                            <span class="star-item" data-value="1">★</span>
+                            <span class="star-item" data-value="2">★</span>
+                            <span class="star-item" data-value="3">★</span>
+                            <span class="star-item" data-value="4">★</span>
+                            <span class="star-item" data-value="5">★</span>
+                        </div>
+                        <span style="font-size: 12px; color: var(--notion-text-light);">(Klik bintang untuk memilih/batalkan)</span>
+                    </div>
+                    <input type="hidden" id="formRating" value="">
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="formNotes">Catatan / Review / Komentar Pribadi</label>
+                    <textarea id="formNotes" class="form-textarea" placeholder="Tuliskan ulasan, pemikiran, kutipan favorit, atau kesanmu setelah menonton..."></textarea>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label" for="formPosterUrl">Poster Image URL</label>
+                        <input type="url" id="formPosterUrl" class="form-input" placeholder="https://example.com/poster.jpg">
+                        <span class="form-help">Bisa masukkan tautan gambar dari TMDB, IMDb, dsb.</span>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="formPosterFile">Atau Upload Gambar Poster</label>
+                        <input type="file" id="formPosterFile" class="form-input" accept="image/*">
+                        <span class="form-help">Format: JPG, PNG, GIF, WEBP (Max 5MB)</span>
+                    </div>
+                </div>
+
+                <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--notion-border);">
+                    <button type="button" class="notion-btn notion-btn-default btn-close-modal">Batal</button>
+                    <button type="submit" id="btnSaveMovie" class="notion-btn notion-btn-primary">Simpan Film</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="/js/api.js"></script>
+    <script src="/js/app.js"></script>
+</body>
+</html>
